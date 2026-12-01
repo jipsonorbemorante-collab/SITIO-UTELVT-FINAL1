@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UTLVTE - Pasaporte Estudiantil Digital 3D</title>
+    <link rel="shortcut icon" href="https://upload.wikimedia.org/wikipedia/commons/2/20/ESCUDETO_UTE-LVT.png" type="image/x-icon">
+    <link rel="stylesheet" href="asistente.css">
+    <!-- Librerías para QR y exportación PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { 
+            --utlvte-green: #008a3c; 
+            --utlvte-dark-green: #005c27;
+            --utlvte-red: #d9232a; 
+            --utlvte-gold: #d4af37;
+            --dark-color: #222222; 
+            --bg-light: #f4f6f8; 
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--dark-color); min-height: 100vh; position: relative; }
+        
+        /* MARCA DE AGUA DERECHA */
+        body::before { 
+            content: ""; position: fixed; top: 50%; right: 2%; transform: translateY(-50%); 
+            width: 500px; height: 500px; 
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/ESCUDETO_UTE-LVT.png/500px-ESCUDETO_UTE-LVT.png'); 
+            background-repeat: no-repeat; background-position: center; background-size: contain; 
+            opacity: 0.10; pointer-events: none; z-index: -1; 
+        }
+
+        /* CABECERA */
+        .top-header { background: #fff; padding: 15px 20px; display: flex; justify-content: center; border-bottom: 1px solid #e0e0e0; }
+        .brand-container { display: flex; align-items: center; gap: 20px; }
+        .header-logo { height: 85px; }
+        .brand-titles { text-align: center; }
+        .utlvte-main { color: var(--utlvte-green); font-size: 3rem; font-weight: 900; font-style: italic; line-height: 1; }
+        .utlvte-sub { color: var(--utlvte-red); font-size: 1.15rem; font-weight: bold; font-style: italic; }
+
+        /* NAVEGACIÓN */
+        .main-nav { background: var(--utlvte-green); position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .nav-list { display: flex; justify-content: center; list-style: none; flex-wrap: wrap; }
+        .nav-link { display: block; padding: 14px 20px; color: #fff; text-decoration: none; font-weight: 800; font-size: 0.88rem; text-transform: uppercase; transition: background 0.2s; }
+        .nav-link:hover { background: rgba(0, 0, 0, 0.15); }
+        .nav-item.active .nav-link { color: #ff3b30; }
+
+        /* CONTENEDOR PRINCIPAL */
+        .container { max-width: 1180px; margin: 30px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 25px; }
+
+        .page-banner {
+            background: #fff;
+            padding: 22px 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+            border-left: 6px solid var(--utlvte-green);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .page-banner h1 { color: var(--utlvte-green); font-size: 1.8rem; margin-bottom: 4px; }
+        .page-banner p { color: #555; font-size: 0.95rem; }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .workspace-grid { grid-template-columns: 1fr; }
+        }
+
+        /* PANEL DE FORMULARIO */
+        .form-card {
+            background: rgba(255,255,255,0.98);
+            padding: 24px;
+            border-radius: 10px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+            border-top: 5px solid var(--utlvte-green);
+        }
+        .form-card h2 { color: var(--utlvte-green); font-size: 1.3rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        
+        .form-group { margin-bottom: 14px; display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 0.85rem; font-weight: 700; color: #333; }
+        .form-group input, .form-group select {
+            padding: 10px 12px;
+            border: 1.5px solid #d0d7de;
+            border-radius: 6px;
+            font-size: 0.93rem;
+            transition: border-color 0.2s;
+            background: #fff;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--utlvte-green);
+        }
+
+        .photo-upload-box {
+            border: 2px dashed #008a3c;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            background: #f2fbf6;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .photo-upload-box:hover { background: #e3f6eb; }
+        .photo-upload-box input[type="file"] { display: none; }
+        .photo-upload-label { cursor: pointer; font-weight: 700; color: var(--utlvte-green); font-size: 0.9rem; display: block; }
+        .photo-hint { font-size: 0.78rem; color: #666; margin-top: 3px; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+        .btn-primary {
+            background: var(--utlvte-green);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 7px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-primary:hover { background: #006e2f; }
+        .btn-primary:active { transform: scale(0.99); }
+
+        .btn-pdf {
+            background: var(--utlvte-red);
+            color: white;
+            border: none;
+            padding: 13px 16px;
+            border-radius: 7px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(217, 35, 42, 0.25);
+            transition: background 0.2s;
+        }
+        .btn-pdf:hover { background: #b51b21; }
+
+        /* VISOR 3D DEL PASAPORTE */
+        .stage-card {
+            background: radial-gradient(circle at center, #ffffff 0%, #e6ece8 100%);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            border-top: 5px solid var(--utlvte-red);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stage-controls {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #d5ded8;
+        }
+        .stage-controls span { font-weight: 800; color: var(--utlvte-dark-green); font-size: 0.95rem; }
+        .view-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+        .pill-btn {
+            background: #fff;
+            border: 1.5px solid var(--utlvte-green);
+            color: var(--utlvte-green);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .pill-btn.active, .pill-btn:hover {
+            background: var(--utlvte-green);
+            color: #fff;
+        }
+
+        /* ESCENA 3D */
+        .passport-scene {
+            width: 100%;
+            min-height: 440px;
+            perspective: 1600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            user-select: none;
+            padding: 20px 0;
+        }
+        .passport-scene:active { cursor: grabbing; }
+
+        .passport-3d-wrapper {
+            width: 620px;
+            max-width: 100%;
+            height: 410px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease-out;
+            transform: rotateX(8deg) rotateY(-10deg);
+        }
+
+        /* LIBRETA ABIERTA DEL PASAPORTE (2 PÁGINAS) */
+        .passport-book {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-radius: 14px;
+            box-shadow: 0 22px 45px rgba(0, 45, 20, 0.28), 0 0 0 4px #004d22;
+            background: #fdfdfb;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* LOMO CENTRAL CON SOMBRA REALISTA */
+        .passport-book::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 24px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.16) 45%, rgba(0,0,0,0.28) 50%, rgba(0,0,0,0.14) 55%, rgba(0,0,0,0) 100%);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* PÁGINA IZQUIERDA: PORTADA / CREDENCIAL INSTITUCIONAL */
+        .passport-left {
+            background: linear-gradient(145deg, #006b2e 0%, #00441d 100%);
+            color: #fff;
+            padding: 20px 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            border-right: 1px solid rgba(212, 175, 55, 0.4);
+        }
+        .passport-left::before {
+            content: "";
+            position: absolute;
+            inset: 10px;
+            border: 1.5px solid rgba(212, 175, 55, 0.65);
+            border-radius: 8px;
+            pointer-events: none;
+        }
+        .gold-text {
+            color: #f3d266;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            letter-spacing: 1px;
+        }
+        .pass-uni-header { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; line-height: 1.3; margin-top: 4px; }
+        .pass-title-main { font-size: 1.35rem; font-weight: 900; letter-spacing: 2px; margin: 6px 0 2px; }
+        .pass-subtitle { font-size: 0.78rem; font-weight: 700; color: #e2f5ea; letter-spacing: 1px; }
+        .pass-emblem {
+            width: 105px;
+            height: 105px;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+            margin: 6px 0;
+        }
+        .pass-chip {
+            width: 38px;
+            height: 28px;
+            border-radius: 5px;
+            background: linear-gradient(135deg, #f6e27a 0%, #c99b26 100%);
+            border: 1px solid #8c6910;
+            position: relative;
+            margin: 4px auto;
+        }
+        .pass-chip::after {
+            content: "";
+            position: absolute;
+            inset: 5px;
+            border: 1px solid rgba(100, 70, 0, 0.5);
+            border-radius: 2px;
+        }
+        .pass-footer-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #f3d266;
+            border-top: 1px solid rgba(212, 175, 55, 0.45);
+            padding-top: 6px;
+            width: 88%;
+        }
+
+        /* PÁGINA DERECHA: DATOS DEL ESTUDIANTE + FOTO + QR + MRZ */
+        .passport-right {
+            background-color: #fcfcf9;
+            background-image: 
+                radial-gradient(rgba(0, 138, 60, 0.06) 1px, transparent 1px),
+                linear-gradient(180deg, rgba(0,138,60,0.05) 0%, rgba(255,255,255,0) 40%);
+            background-size: 12px 12px, 100% 100%;
+            padding: 16px 18px 12px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        /* MARCA DE AGUA INTERNA DE PÁGINA */
+        .passport-right::before {
+            content: "";
+            position: absolute;
+            top: 48%;
+            left: 52%;
+            transform: translate(-50%, -50%);
+            width: 170px;
+            height: 170px;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/ESCUDETO_UTE-LVT.png/500px-ESCUDETO_UTE-LVT.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+
+        .right-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--utlvte-green);
+            padding-bottom: 5px;
+        }
+        .right-top-bar .doc-type {
+            font-size: 0.68rem;
+            font-weight: 900;
+            color: var(--utlvte-green);
+            letter-spacing: 0.6px;
+        }
+        .right-top-bar .doc-code {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--utlvte-red);
+            font-family: monospace;
+        }
+
+        .bio-section {
+            display: grid;
+            grid-template-columns: 88px 1fr;
+            gap: 12px;
+            margin-top: 8px;
+            align-items: start;
+            z-index: 2;
+        }
+
+        .student-photo-frame {
+            width: 88px;
+            height: 112px;
+            border: 2px solid var(--utlvte-green);
+            border-radius: 6px;
+            overflow: hidden;
+            background: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        }
+        .student-photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .bio-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .field-item { line-height: 1.15; }
+        .field-label {
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            color: #666;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+        .field-value {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #111;
+            word-break: break-word;
+        }
+        .field-value.highlight { color: var(--utlvte-green); }
+
+        .qr-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #cbd5e1;
+            z-index: 2;
+        }
+        .qr-meta {
+            font-size: 0.62rem;
+            color: #444;
+            line-height: 1.35;
+            max-width: 175px;
+        }
+        .qr-meta strong { color: var(--utlvte-green); display: block; font-size: 0.66rem; }
+        #qrcode-box {
+            background: #fff;
+            padding: 4px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 72px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #qrcode-box img, #qrcode-box canvas {
+            width: 62px !important;
+            height: 62px !important;
+        }
+
+        /* ZONA LECTURA MECÁNICA (MRZ) */
+        .mrz-zone {
+            background: #eef3ef;
+            padding: 5px 7px;
+            border-radius: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.60rem;
+            font-weight: 700;
+            color: #222;
+            letter-spacing: 0.7px;
+            line-height: 1.25;
+            margin-top: 6px;
+            border: 1px solid #d5e0d8;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .hint-3d {
+            font-size: 0.83rem;
+            color: #555;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* BRILLO HOLOGRÁFICO DINÁMICO */
+        .holo-glare {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(125deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 70%);
+            pointer-events: none;
+            z-index: 15;
+            border-radius: 14px;
+            transition: opacity 0.2s;
+        }
+
+        /* FOOTER */
+        footer { background: var(--dark-color); color: white; text-align: center; padding: 25px; margin-top: 50px; }
+    </style>
+</head>
+<body>
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="top-header">
+        <div class="brand-container">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/ESCUDETO_UTE-LVT.png/500px-ESCUDETO_UTE-LVT.png" class="header-logo" alt="Escudo UTLVTE">
+            <div class="brand-titles">
+                <div class="utlvte-sub">UNIVERSIDAD TÉCNICA "LUIS VARGAS TORRES" DE ESMERALDAS</div>
+                <div class="utlvte-sub">SEDE SANTO DOMINGO - LA CONCORDIA</div>
+                <div class="utlvte-main">UTLVTE</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="main-nav">
+        <ul class="nav-list">
+            <li class="nav-item"><a href="index.html" class="nav-link">Inicio</a></li>
+            <li class="nav-item"><a href="historia.html" class="nav-link">Historia</a></li>
+            <li class="nav-item"><a href="nosotros.html" class="nav-link">Nosotros</a></li>
+            <li class="nav-item"><a href="servicios.html" class="nav-link">Servicios</a></li>
+            <li class="nav-item"><a href="carreras.html" class="nav-link">Carreras</a></li>
+            <li class="nav-item"><a href="contacto.html" class="nav-link">Contacto</a></li>
+            <li class="nav-item"><a href="juego.html" class="nav-link">Juego</a></li>
+            <li class="nav-item"><a href="emociones.html" class="nav-link">Emociones</a></li>
+            <li class="nav-item"><a href="promedio.html" class="nav-link">Promedio</a></li>
+            <li class="nav-item active"><a href="pasaporte.html" class="nav-link">Pasaporte</a></li>
+        </ul>
+    </nav>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="container">
+        <div class="page-banner">
+            <div>
+                <h1>🛂 Pasaporte Estudiantil Digital UTLVTE</h1>
+                <p>Genera tu credencial académica oficial con vista interactiva en 3D, código QR verificable y descarga en PDF.</p>
+            </div>
+        </div>
+
+        <div class="workspace-grid">
+            <!-- FORMULARIO DE DATOS -->
+            <section class="form-card">
+                <h2>📝 Datos del Estudiante</h2>
+                
+                <div class="form-group">
+                    <label for="inputNombres">Nombres Completos</label>
+                    <input type="text" id="inputNombres" placeholder="Ej. Carlos Andrés" value="Carlos Andrés" oninput="actualizarPasaporte()">
+                </div>
+
+                <div class="form-group">
+                    <label for="inputApellidos">Apellidos Completos</label>
+                    <input type="text" id="inputApellidos" placeholder="Ej. Mendoza Zambrano" value="Mendoza Zambrano" oninput="actualizarPasaporte()">
+                </div>
+
+                <div class="form-group">
+                    <label for="inputCedula">Número de Cédula</label>
+                    <input type="text" id="inputCedula" maxlength="10" placeholder="Ej. 2300458912" value="2300458912" oninput="actualizarPasaporte()">
+                </div>
+
+                <div class="form-group">
+                    <label for="inputCarrera">Carrera Universitaria</label>
+                    <select id="inputCarrera" onchange="actualizarPasaporte()">
+                        <option value="Tecnologías de la Información">Tecnologías de la Información</option>
+                        <option value="Administración de Empresas">Administración de Empresas</option>
+                        <option value="Contabilidad y Auditoría">Contabilidad y Auditoría</option>
+                        <option value="Agronomía">Agronomía</option>
+                        <option value="Zootecnia">Zootecnia</option>
+                        <option value="Ingeniería Química">Ingeniería Química</option>
+                        <option value="Ingeniería Eléctrica">Ingeniería Eléctrica</option>
+                        <option value="Ingeniería Mecánica">Ingeniería Mecánica</option>
+                        <option value="Trabajo Social">Trabajo Social</option>
+                        <option value="Sociología">Sociología</option>
+                        <option value="Educación Básica">Educación Básica</option>
+                        <option value="Educación Inicial">Educación Inicial</option>
+                        <option value="Turismo">Turismo</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="inputSede">Sede / Campus</label>
+                    <select id="inputSede" onchange="actualizarPasaporte()">
+                        <option value="Sede Santo Domingo - La Concordia">Sede Santo Domingo - La Concordia</option>
+                        <option value="Sede Matriz Esmeraldas">Sede Matriz Esmeraldas</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Fotografía del Estudiante</label>
+                    <div class="photo-upload-box" onclick="document.getElementById('inputFoto').click()">
+                        <input type="file" id="inputFoto" accept="image/*" onchange="cargarFoto(event)">
+                        <span class="photo-upload-label">📷 Subir o cambiar fotografía</span>
+                        <div class="photo-hint">Formatos JPG, PNG (tipo carné)</div>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button type="button" class="btn-primary" onclick="actualizarPasaporte()">🔄 Actualizar Vista y QR</button>
+                    <button type="button" class="btn-pdf" id="btnDescargarPDF" onclick="descargarPasaportePDF()">📄 Descargar Pasaporte en PDF</button>
+                </div>
+            </section>
+
+            <!-- VISOR 3D INTERACTIVO -->
+            <section class="stage-card">
+                <div class="stage-controls">
+                    <span>🧊 Vista Previa Interactiva 3D</span>
+                    <div class="view-pills">
+                        <button type="button" class="pill-btn active" onclick="setVista3D('3d', this)">Vista 3D</button>
+                        <button type="button" class="pill-btn" onclick="setVista3D('frontal', this)">Vista Frontal</button>
+                        <button type="button" class="pill-btn" onclick="toggleAutoRotate(this)">🔄 Rotar 3D</button>
+                    </div>
+                </div>
+
+                <div class="passport-scene" id="passportScene">
+                    <div class="passport-3d-wrapper" id="passport3D">
+                        <div class="passport-book" id="passportCaptureArea">
+                            <div class="holo-glare" id="holoGlare"></div>
+
+                            <!-- PÁGINA IZQUIERDA (IDENTIDAD UTLVTE) -->
+                            <div class="passport-left">
+                                <div class="pass-uni-header gold-text">
+                                    REPÚBLICA DEL ECUADOR<br>
+                                    UNIVERSIDAD TÉCNICA<br>"LUIS VARGAS TORRES" DE ESMERALDAS
+                                </div>
+
+                                <div>
+                                    <div class="pass-title-main gold-text">PASAPORTE</div>
+                                    <div class="pass-subtitle">ESTUDIANTE UNIVERSITARIO</div>
+                                </div>
+
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/ESCUDETO_UTE-LVT.png/500px-ESCUDETO_UTE-LVT.png" alt="Escudo UTLVTE" class="pass-emblem" crossorigin="anonymous">
+
+                                <div>
+                                    <div class="pass-chip" title="Chip Académico Digital"></div>
+                                    <div style="font-size: 0.65rem; color: #cde8d8; margin-top: 3px;">CREDENCIAL ESTUDIANTIL OFICIAL</div>
+                                </div>
+
+                                <div class="pass-footer-badge" id="passSedeBadge">
+                                    SEDE SANTO DOMINGO - LA CONCORDIA
+                                </div>
+                            </div>
+
+                            <!-- PÁGINA DERECHA (DATOS BIOMÉTRICOS + QR) -->
+                            <div class="passport-right">
+                                <div>
+                                    <div class="right-top-bar">
+                                        <span class="doc-type">PASAPORTE ESTUDIANTIL / UTELVT</span>
+                                        <span class="doc-code" id="passDocNum">UTL-2026-8912</span>
+                                    </div>
+
+                                    <div class="bio-section">
+                                        <div class="student-photo-frame">
+                                            <img id="passFotoImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='150' viewBox='0 0 120 150'><rect width='120' height='150' fill='%23dce5df'/><circle cx='60' cy='52' r='26' fill='%23008a3c'/><path d='M20 140 C20 100, 100 100, 100 140 Z' fill='%23008a3c'/></svg>" alt="Foto Estudiante">
+                                        </div>
+
+                                        <div class="bio-fields">
+                                            <div class="field-item">
+                                                <div class="field-label">Apellidos</div>
+                                                <div class="field-value" id="passApellidos">MENDOZA ZAMBRANO</div>
+                                            </div>
+                                            <div class="field-item">
+                                                <div class="field-label">Nombres</div>
+                                                <div class="field-value" id="passNombres">CARLOS ANDRÉS</div>
+                                            </div>
+                                            <div class="field-item">
+                                                <div class="field-label">Cédula de Identidad</div>
+                                                <div class="field-value highlight" id="passCedula">2300458912</div>
+                                            </div>
+                                            <div class="field-item">
+                                                <div class="field-label">Carrera</div>
+                                                <div class="field-value" id="passCarrera">TECNOLOGÍAS DE LA INFORMACIÓN</div>
+                                            </div>
+                                            <div class="field-item">
+                                                <div class="field-label">Condición / Vigencia</div>
+                                                <div class="field-value" style="font-size: 0.7rem; color: #008a3c;">ESTUDIANTE ACTIVO • 2026</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="qr-row">
+                                        <div class="qr-meta">
+                                            <strong>VERIFICACIÓN DIGITAL QR</strong>
+                                            Escanea para validar la matrícula y pertenencia oficial a la UTELVT.
+                                        </div>
+                                        <div id="qrcode-box"></div>
+                                    </div>
+
+                                    <div class="mrz-zone" id="passMRZ">
+                                        P&lt;ECUMENDOZA&lt;ZAMBRANO&lt;&lt;CARLOS&lt;ANDRES&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br>
+                                        2300458912&lt;6ECU202601018UTELVT&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;04
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="hint-3d">🖱️ Mueve el cursor o arrastra sobre el pasaporte para inclinarlo en 3D.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Universidad Técnica Luis Vargas Torres de Esmeraldas - Sede Santo Domingo</p>
+    </footer>
+
+    <!-- LÓGICA DEL PASAPORTE 3D, QR Y PDF -->
+    <script>
+        let qrInstance = null;
+        let autoRotateInterval = null;
+        let modoVista = '3d';
+
+        function limpiarTextoMRZ(texto) {
+            return texto
+                .normalize("NFD")
+                .replace(/[̀-ͯ]/g, "")
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, "<");
+        }
+
+        function actualizarPasaporte() {
+            const nombres = document.getElementById('inputNombres').value.trim() || "ESTUDIANTE";
+            const apellidos = document.getElementById('inputApellidos').value.trim() || "UTELVT";
+            const cedula = document.getElementById('inputCedula').value.trim() || "0000000000";
+            const carrera = document.getElementById('inputCarrera').value;
+            const sede = document.getElementById('inputSede').value;
+
+            document.getElementById('passNombres').textContent = nombres.toUpperCase();
+            document.getElementById('passApellidos').textContent = apellidos.toUpperCase();
+            document.getElementById('passCedula').textContent = cedula;
+            document.getElementById('passCarrera').textContent = carrera.toUpperCase();
+            document.getElementById('passSedeBadge').textContent = sede.toUpperCase();
+
+            const sufijo = cedula.slice(-4).padStart(4, '0');
+            document.getElementById('passDocNum').textContent = `UTL-2026-${sufijo}`;
+
+            // Actualizar MRZ
+            const linea1 = (`P<ECU${limpiarTextoMRZ(apellidos)}<<${limpiarTextoMRZ(nombres)}`).padEnd(44, '<').slice(0, 44);
+            const linea2 = (`${limpiarTextoMRZ(cedula)}<ECU2026UTELVT<<<<<<<<<<<<<<08`).padEnd(44, '<').slice(0, 44);
+            document.getElementById('passMRZ').innerHTML = `${linea1}<br>${linea2}`;
+
+            // Generar Código QR
+            const qrContainer = document.getElementById('qrcode-box');
+            qrContainer.innerHTML = "";
+            const datosQR = `ESTUDIANTE UTELVT | ${nombres.toUpperCase()} ${apellidos.toUpperCase()} | CI: ${cedula} | CARRERA: ${carrera} | ${sede}`;
+            
+            qrInstance = new QRCode(qrContainer, {
+                text: datosQR,
+                width: 120,
+                height: 120,
+                colorDark: "#004d22",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function cargarFoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('passFotoImg').src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Control interactivo 3D con el ratón / táctil
+        const scene = document.getElementById('passportScene');
+        const card3D = document.getElementById('passport3D');
+        const glare = document.getElementById('holoGlare');
+
+        scene.addEventListener('mousemove', (e) => {
+            if (modoVista !== '3d' || autoRotateInterval) return;
+            const rect = scene.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width - 0.5;
+            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            const rotateY = x * 34;
+            const rotateX = -y * 26;
+            card3D.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            glare.style.background = `linear-gradient(${125 + x * 60}deg, rgba(255,255,255,0) 25%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0) 75%)`;
+        });
+
+        scene.addEventListener('mouseleave', () => {
+            if (modoVista === '3d' && !autoRotateInterval) {
+                card3D.style.transform = `rotateX(8deg) rotateY(-10deg)`;
+            }
+        });
+
+        function setVista3D(modo, btn) {
+            detenerAutoRotacion();
+            modoVista = modo;
+            document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            if (modo === 'frontal') {
+                card3D.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            } else {
+                card3D.style.transform = 'rotateX(8deg) rotateY(-10deg)';
+            }
+        }
+
+        function detenerAutoRotacion() {
+            if (autoRotateInterval) {
+                clearInterval(autoRotateInterval);
+                autoRotateInterval = null;
+            }
+        }
+
+        function toggleAutoRotate(btn) {
+            if (autoRotateInterval) {
+                detenerAutoRotacion();
+                btn.classList.remove('active');
+                card3D.style.transform = 'rotateX(8deg) rotateY(-10deg)';
+                return;
+            }
+            document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            modoVista = '3d';
+            let angle = 0;
+            autoRotateInterval = setInterval(() => {
+                angle += 0.05;
+                const rY = Math.sin(angle) * 24;
+                const rX = Math.cos(angle) * 10;
+                card3D.style.transform = `rotateX(${rX}deg) rotateY(${rY}deg)`;
+            }, 30);
+        }
+
+        async function descargarPasaportePDF() {
+            const btn = document.getElementById('btnDescargarPDF');
+            const textoOriginal = btn.innerHTML;
+            btn.innerHTML = "⏳ Generando PDF...";
+            btn.disabled = true;
+
+            // Poner temporalmente en vista plana para captura nítida sin distorsión perspectiva
+            detenerAutoRotacion();
+            const transformAnterior = card3D.style.transform;
+            card3D.style.transition = 'none';
+            card3D.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            glare.style.opacity = '0';
+
+            await new Promise(r => setTimeout(r, 150));
+
+            try {
+                const elemento = document.getElementById('passportCaptureArea');
+                const canvas = await html2canvas(elemento, {
+                    scale: 3,
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'landscape',
+                    unit: 'mm',
+                    format: 'a5'
+                });
+
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 10;
+                const imgWidth = pageWidth - margin * 2;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                const yPos = (pageHeight - imgHeight) / 2;
+
+                pdf.addImage(imgData, 'PNG', margin, yPos, imgWidth, imgHeight);
+
+                const cedula = document.getElementById('inputCedula').value.trim() || "estudiante";
+                pdf.save(`Pasaporte_Estudiantil_UTELVT_${cedula}.pdf`);
+            } catch (err) {
+                console.error(err);
+                alert("Hubo un problema al generar el PDF. Intenta nuevamente.");
+            } finally {
+                glare.style.opacity = '1';
+                card3D.style.transform = transformAnterior;
+                setTimeout(() => { card3D.style.transition = 'transform 0.25s ease-out'; }, 50);
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', actualizarPasaporte);
+    </script>
+
+    <!-- === INICIO SISTEMA DE GESTOS MEDIAPIPE === -->
+    <div id="panel-gestos" style="position: fixed; bottom: 15px; left: 15px; z-index: 99999; background: rgba(0, 77, 38, 0.9); color: white; padding: 8px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-family: sans-serif; text-align: center; width: 150px;">
+      <video id="webcam-gestos" autoplay playsinline muted style="width: 100%; border-radius: 8px; transform: scaleX(-1); display: block; background: #000;"></video>
+      <div id="estado-gesto" style="font-size: 11px; margin-top: 5px; font-weight: bold;">Cargando IA...</div>
+    </div>
+
+    <script type="module">
+      import {
+        FilesetResolver,
+        GestureRecognizer
+      } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
+
+      const video = document.getElementById("webcam-gestos");
+      const estadoTexto = document.getElementById("estado-gesto");
+      let gestureRecognizer;
+      let lastVideoTime = -1;
+      let ultimoGesto = "";
+      let tiempoUltimo = 0;
+
+      async function iniciar() {
+        try {
+          const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+          );
+
+          gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath:
+                "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+              delegate: "GPU"
+            },
+            runningMode: "VIDEO",
+            numHands: 1
+          });
+
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          video.srcObject = stream;
+          video.addEventListener("loadeddata", () => {
+            estadoTexto.innerText = "✋ Listo (Haz un gesto)";
+            bucleDeteccion();
+          });
+        } catch (err) {
+          console.error(err);
+          estadoTexto.innerText = "❌ Activa la cámara / Live Server";
+        }
+      }
+
+      function bucleDeteccion() {
+        if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+          lastVideoTime = video.currentTime;
+          const resultados = gestureRecognizer.recognizeForVideo(video, performance.now());
+
+          if (resultados.gestures && resultados.gestures.length > 0) {
+            const gesto = resultados.gestures[0][0];
+            if (gesto.score > 0.65 && gesto.categoryName !== "None") {
+              ejecutarGesto(gesto.categoryName);
+            }
+          }
+        }
+        requestAnimationFrame(bucleDeteccion);
+      }
+
+      function ejecutarGesto(nombre) {
+        const ahora = Date.now();
+        if (nombre === ultimoGesto && ahora - tiempoUltimo < 1200) return;
+
+        ultimoGesto = nombre;
+        tiempoUltimo = ahora;
+
+        switch (nombre) {
+          case "Thumb_Up":
+            estadoTexto.innerText = "👍 Bajando...";
+            window.scrollBy({ top: 450, behavior: "smooth" });
+            break;
+
+          case "Thumb_Down":
+            estadoTexto.innerText = "👎 Subiendo...";
+            window.scrollBy({ top: -450, behavior: "smooth" });
+            break;
+
+          case "Open_Palm":
+            estadoTexto.innerText = "✋ Asistente";
+            const btn = document.querySelector("#asistente-btn, .asistente-btn, #btn-asistente, [onclick*='asistente'], [onclick*='toggle']");
+            if (btn) btn.click();
+            break;
+
+          case "Victory":
+            estadoTexto.innerText = "✌️ Ir a Carreras";
+            if (!window.location.href.includes("carreras.html")) {
+              window.location.href = "carreras.html";
+            }
+            break;
+
+          case "Closed_Fist":
+            estadoTexto.innerText = "✊ Ir a Inicio";
+            if (!window.location.href.includes("index.html")) {
+              window.location.href = "index.html";
+            }
+            break;
+
+          case "Pointing_Up":
+            estadoTexto.innerText = "☝️ Ir a Juego";
+            if (!window.location.href.includes("juego.html")) {
+              window.location.href = "juego.html";
+            }
+            break;
+
+          case "ILoveYou":
+            estadoTexto.innerText = "🤟 Emociones";
+            if (!window.location.href.includes("emociones.html")) {
+              window.location.href = "emociones.html";
+            }
+            break;
+        }
+      }
+
+      iniciar();
+    </script>
+    <!-- === FIN SISTEMA DE GESTOS MEDIAPIPE === -->
+
+    <script src="asistente.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="gestos.js"></script>
+</body>
+</html>
